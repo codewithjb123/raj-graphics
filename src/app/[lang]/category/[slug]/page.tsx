@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getCategories, getCategoryPage } from "@/lib/catalog";
 import { categoryName, isLang, t } from "@/lib/i18n";
 import { CatalogGrid } from "@/components/site/CatalogGrid";
-import { BackHome, Loading, PageShell } from "@/components/site/PageShell";
+import { PageHero } from "@/components/site/PageHero";
+import { BackLink, Loading, PageShell } from "@/components/site/PageShell";
 
 type Params = Promise<{ lang: string; slug: string }>;
 
@@ -32,15 +33,16 @@ async function CategoryContent({ params }: { params: Params }) {
   if (!data) notFound();
 
   return (
-    <PageShell lang={lang}>
-      <div className="flex flex-col gap-3 px-4 pt-3 sm:gap-4 sm:px-6 sm:pt-5">
-        <BackHome lang={lang} />
-        <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-2xl font-bold sm:text-3xl">{categoryName(data.category, lang)}</h1>
-          <span className="text-sm text-muted">
-            {data.items.length} {t(lang, "designs")}
-          </span>
-        </div>
+    <PageShell lang={lang} theme="category">
+      <PageHero
+        variant="category"
+        eyebrow={t(lang, "kankotriTypes")}
+        title={categoryName(data.category, lang)}
+        subtitle={t(lang, "categorySub")}
+        right={`${data.items.length} ${t(lang, "designs")}`}
+      />
+      <div className="flex flex-col gap-4 px-4 pt-4 sm:px-6">
+        <BackLink lang={lang} />
         <CatalogGrid items={data.items} lang={lang} />
       </div>
     </PageShell>

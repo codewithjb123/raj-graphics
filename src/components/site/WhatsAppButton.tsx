@@ -1,40 +1,51 @@
 import { t, type Lang } from "@/lib/i18n";
-import { whatsappLink } from "@/lib/pricing";
+import type { DesignForMessage } from "@/lib/whatsapp";
 import { ChatIcon } from "./Icons";
+import { WhatsAppLink } from "./WhatsAppLink";
 
 /**
- * Green WhatsApp button. `floating`: on phones a wide bar at the bottom,
- * on computers a small pill in the bottom-right corner.
+ * Green WhatsApp button. Opens the WhatsApp app on phones and WhatsApp Web
+ * on computers, with the design's details and link already typed.
+ * `floating`: a small pill in the bottom-right corner that moves up above
+ * Netlify's badge when the badge is showing (see BadgeOffset).
  */
-export function WhatsAppButton({ lang, code, floating = false }: { lang: Lang; code?: string; floating?: boolean }) {
-  const label = code ? t(lang, "enquireOnWhatsApp") : t(lang, "chatOnWhatsApp");
-  const link = whatsappLink(code);
+export function WhatsAppButton({
+  lang,
+  design,
+  floating = false,
+}: {
+  lang: Lang;
+  design?: DesignForMessage;
+  floating?: boolean;
+}) {
+  const label = design ? t(lang, "enquireOnWhatsApp") : t(lang, "chatOnWhatsApp");
 
   if (!floating) {
     return (
-      <a
-        href={link}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-whatsapp px-6 py-3 text-base font-bold text-white shadow-lg shadow-ink/20"
+      <WhatsAppLink
+        design={design}
+        className="flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-whatsapp px-6 py-3 text-base font-bold text-white shadow-lg shadow-whatsapp/30"
       >
         <ChatIcon />
         {label}
-      </a>
+      </WhatsAppLink>
     );
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:px-0 sm:pb-0">
-      <a
-        href={link}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="pointer-events-auto mx-auto flex min-h-12 w-full max-w-md items-center justify-center gap-2 rounded-full bg-whatsapp px-6 py-3 text-base font-bold text-white shadow-xl shadow-ink/25 sm:w-auto"
+    <div
+      className="fixed right-4 z-30 transition-[bottom] duration-300 sm:right-6"
+      style={{ bottom: "calc(max(1rem, env(safe-area-inset-bottom)) + var(--badge-offset, 0px))" }}
+    >
+      <WhatsAppLink
+        design={design}
+        ariaLabel={label}
+        className="flex min-h-13 items-center gap-2 rounded-full bg-whatsapp py-3 pl-4 pr-5 text-[15px] font-bold text-white shadow-xl shadow-ink/30 ring-2 ring-white"
       >
-        <ChatIcon />
-        {label}
-      </a>
+        <ChatIcon size={22} />
+        <span className="sm:hidden">WhatsApp</span>
+        <span className="hidden sm:inline">{label}</span>
+      </WhatsAppLink>
     </div>
   );
 }

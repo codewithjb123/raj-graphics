@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getPopularPage } from "@/lib/catalog";
 import { isLang, t } from "@/lib/i18n";
 import { CatalogGrid } from "@/components/site/CatalogGrid";
-import { BackHome, Loading, PageShell } from "@/components/site/PageShell";
+import { PageHero } from "@/components/site/PageHero";
+import { BackLink, Loading, PageShell } from "@/components/site/PageShell";
 
 type Params = Promise<{ lang: string }>;
 
@@ -21,10 +22,16 @@ async function PopularContent({ params }: { params: Params }) {
   const items = await getPopularPage();
 
   return (
-    <PageShell lang={lang}>
-      <div className="flex flex-col gap-3 px-4 pt-3 sm:gap-4 sm:px-6 sm:pt-5">
-        <BackHome lang={lang} />
-        <h1 className="text-2xl font-bold sm:text-3xl">{t(lang, "allPopular")}</h1>
+    <PageShell lang={lang} theme="popular">
+      <PageHero
+        variant="popular"
+        eyebrow={t(lang, "trending")}
+        title={t(lang, "allPopular")}
+        subtitle={t(lang, "popularSub")}
+        right={`${items.length} ${t(lang, "designs")}`}
+      />
+      <div className="flex flex-col gap-4 px-4 pt-4 sm:px-6">
+        <BackLink lang={lang} />
         <CatalogGrid items={items} lang={lang} />
       </div>
     </PageShell>

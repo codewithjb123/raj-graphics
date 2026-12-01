@@ -10,7 +10,7 @@ import { deleteDesign, friendlyError } from "@/lib/admin-data";
 import { refreshCatalog } from "@/app/actions";
 import { normalizeCode } from "@/lib/slug";
 import { finalPrice, formatRupees } from "@/lib/pricing";
-import { RANGES, type Category, type DesignRange, type DesignWithPhotos } from "@/lib/types";
+import { RANGES, RANGE_LABEL, type Category, type DesignRange, type DesignWithPhotos } from "@/lib/types";
 
 const MAX_PHOTOS = 6;
 
@@ -399,11 +399,11 @@ export function DesignForm({ id }: { id?: number }) {
                 onClick={() => set("range", r)}
                 aria-pressed={fields.range === r}
                 className={
-                  "h-11 rounded-lg border text-sm font-bold capitalize " +
+                  "h-11 rounded-lg border text-sm font-bold " +
                   (fields.range === r ? "border-brand bg-brand text-white" : "border-line bg-white text-brand")
                 }
               >
-                {r}
+                {RANGE_LABEL[r]}
               </button>
             ))}
           </div>

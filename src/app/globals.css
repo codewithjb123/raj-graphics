@@ -12,12 +12,47 @@
   --color-line: #dce6f0;         /* card borders */
   --color-offer: #b3261e;        /* discount badges */
   --color-whatsapp: #1e7a45;
+  /* Royal Indian palette: logo blue + gold on ivory */
+  --color-navy: #0a2a5e;
+  --color-navy-deep: #071c40;
+  --color-gold: #c9a227;
+  --color-gold-light: #e9c46a;
+  --color-gold-dark: #8a6d12;   /* gold text on light backgrounds (readable) */
+  --color-ivory: #fbf7ef;
+  --color-cream: #f4ecdc;
   --font-sans: var(--font-hind), system-ui, sans-serif;
+  --font-heading: var(--font-playfair), var(--font-serif-gu), Georgia, serif;
+
+  --animate-spin-slow: spin 90s linear infinite;
+  --animate-fade-up: fade-up 0.6s ease-out both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 body {
-  background: var(--color-surface);
+  background: var(--color-ivory);
   color: var(--color-ink);
+}
+
+/* Gujarati headings use the Gujarati serif first */
+[lang="gu"] .font-heading {
+  font-family: var(--font-serif-gu), var(--font-playfair), Georgia, serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-slow,
+  .animate-fade-up {
+    animation: none;
+  }
 }
 
 /* ---------- Touch & click feedback (whole site) ---------- */
@@ -85,5 +120,67 @@ body {
     border-right-color: transparent;
     border-radius: 999px;
     animation: rg-spin 0.7s linear infinite;
+  }
+}
+
+/* ================= Royal Indian theme ================= */
+/* Gold patterns (drawn as tiny SVGs) – one per page so every page feels different */
+@layer components {
+  .pattern-flower { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23C9A227' stroke-width='1.1' opacity='0.35'%3E%3Cg transform='translate(36 36)'%3E%3Cellipse rx='3.2' ry='8' transform='rotate(0) translate(0 -9)'/%3E%3Cellipse rx='3.2' ry='8' transform='rotate(45) translate(0 -9)'/%3E%3Cellipse rx='3.2' ry='8' transform='rotate(90) translate(0 -9)'/%3E%3Cellipse rx='3.2' ry='8' transform='rotate(135) translate(0 -9)'/%3E%3Cellipse rx='3.2' ry='8' transform='rotate(180) translate(0 -9)'/%3E%3Cellipse rx='3.2' ry='8' transform='rotate(225) translate(0 -9)'/%3E%3Cellipse rx='3.2' ry='8' transform='rotate(270) translate(0 -9)'/%3E%3Cellipse rx='3.2' ry='8' transform='rotate(315) translate(0 -9)'/%3E%3Ccircle r='3'/%3E%3C/g%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='72' cy='0' r='2'/%3E%3Ccircle cx='0' cy='72' r='2'/%3E%3Ccircle cx='72' cy='72' r='2'/%3E%3C/g%3E%3C/svg%3E"); }
+  .pattern-jaal { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23C9A227' stroke-width='1' opacity='0.4'%3E%3Cpath d='M24 2 L46 24 L24 46 L2 24 Z'/%3E%3Cpath d='M24 14 C28 20 28 28 24 34 C20 28 20 20 24 14 Z'/%3E%3Ccircle cx='24' cy='24' r='1.6' fill='%23C9A227'/%3E%3C/g%3E%3C/svg%3E"); }
+  .pattern-rangoli { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='%23C9A227' opacity='0.45'%3E%3Ccircle cx='20' cy='20' r='2'/%3E%3Ccircle cx='0' cy='0' r='1.3'/%3E%3Ccircle cx='40' cy='0' r='1.3'/%3E%3Ccircle cx='0' cy='40' r='1.3'/%3E%3Ccircle cx='40' cy='40' r='1.3'/%3E%3C/g%3E%3Cg fill='none' stroke='%23C9A227' stroke-width='0.9' opacity='0.35'%3E%3Cpath d='M20 8 Q32 20 20 32 Q8 20 20 8 Z'/%3E%3C/g%3E%3C/svg%3E"); }
+  .pattern-lotus { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60' viewBox='0 0 80 60'%3E%3Cg fill='none' stroke='%23C9A227' stroke-width='1.1' opacity='0.35' transform='translate(40 34)'%3E%3Cpath d='M0 -14 C6 -6 6 2 0 8 C-6 2 -6 -6 0 -14 Z'/%3E%3Cpath d='M0 8 C-4 0 -12 -4 -18 -2 C-14 4 -8 8 0 8 Z'/%3E%3Cpath d='M0 8 C4 0 12 -4 18 -2 C14 4 8 8 0 8 Z'/%3E%3Cpath d='M-20 12 L20 12'/%3E%3C/g%3E%3C/svg%3E"); }
+  .pattern-stars { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='%23C9A227' opacity='0.5'%3E%3Cpath d='M20 10 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z'/%3E%3Cpath d='M66 48 l1.5 4.5 4.5 1.5 -4.5 1.5 -1.5 4.5 -1.5 -4.5 -4.5 -1.5 4.5 -1.5z'/%3E%3Ccircle cx='70' cy='16' r='1.6'/%3E%3Ccircle cx='30' cy='70' r='1.6'/%3E%3Ccircle cx='48' cy='34' r='1'/%3E%3C/g%3E%3C/svg%3E"); }
+  .pattern-arches { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'%3E%3Cg fill='none' stroke='%23C9A227' stroke-width='1' opacity='0.35'%3E%3Cpath d='M8 60 V30 C8 18 18 10 28 6 C38 10 48 18 48 30 V60'/%3E%3Cpath d='M28 6 V2'/%3E%3Ccircle cx='28' cy='1.5' r='1.3' fill='%23C9A227'/%3E%3C/g%3E%3C/svg%3E"); }
+  .toran { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='30' viewBox='0 0 60 30'%3E%3Cpath d='M0 2 Q30 16 60 2' fill='none' stroke='%23C9A227' stroke-width='1.4'/%3E%3Ccircle cx='30' cy='12' r='5.5' fill='%23F4A623'/%3E%3Ccircle cx='30' cy='12' r='3' fill='%23E8890C'/%3E%3Cpath d='M30 17 L26 27 L30 24 L34 27 Z' fill='%232E7D4F'/%3E%3Ccircle cx='8' cy='5' r='2.5' fill='%23F4A623'/%3E%3Ccircle cx='52' cy='5' r='2.5' fill='%23F4A623'/%3E%3C/svg%3E"); background-repeat: repeat-x; background-size: 60px 30px; }
+}
+
+@layer components {
+  /* Page backgrounds: ivory + soft colour wash + that page's gold pattern */
+  .page-home,
+  .page-category,
+  .page-range,
+  .page-offers,
+  .page-popular,
+  .page-search,
+  .page-design {
+    background-color: var(--color-ivory);
+    background-attachment: fixed;
+  }
+  .page-home {
+    background-image:
+      radial-gradient(1200px 500px at 100% 0%, #0e4c9f14, transparent 60%),
+      radial-gradient(900px 500px at 0% 100%, #c9a2271a, transparent 60%);
+  }
+  .page-category {
+    background-image: linear-gradient(180deg, #eef3fb 0%, var(--color-ivory) 420px);
+  }
+  .page-range {
+    background-image: linear-gradient(180deg, #f6efe0 0%, var(--color-ivory) 420px);
+  }
+  .page-offers {
+    background-image: radial-gradient(900px 400px at 50% 0%, #e9c46a33, transparent 70%);
+  }
+  .page-popular {
+    background-image: linear-gradient(180deg, #eceefa 0%, var(--color-ivory) 420px);
+  }
+  .page-search {
+    background-image: linear-gradient(180deg, #f3f6f2 0%, var(--color-ivory) 420px);
+  }
+  .page-design {
+    background-image: radial-gradient(800px 600px at 15% 10%, #0e4c9f12, transparent 60%);
+  }
+
+  /* Gold text with a soft shine (on dark backgrounds) */
+  .text-gold-shine {
+    background: linear-gradient(100deg, #e9c46a 0%, #fff1c1 45%, #c9a227 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Thin gold line used under the header and between sections */
+  .gold-rule {
+    background: linear-gradient(90deg, transparent, #c9a227 20%, #e9c46a 50%, #c9a227 80%, transparent);
   }
 }

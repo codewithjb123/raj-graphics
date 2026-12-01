@@ -21,7 +21,7 @@ export function LangToggle({ lang, pathname }: { lang: Lang; pathname?: string }
         aria-current={on ? "true" : undefined}
         className={
           "flex min-h-10 items-center px-3 text-[13px] font-semibold " +
-          (on ? "bg-brand text-white" : "bg-white text-brand")
+          (on ? "bg-navy text-white" : "bg-white text-navy")
         }
       >
         {label}
@@ -29,7 +29,7 @@ export function LangToggle({ lang, pathname }: { lang: Lang; pathname?: string }
     );
   };
   return (
-    <div className="flex overflow-hidden rounded-full border border-brand" aria-label="Language">
+    <div className="flex overflow-hidden rounded-full border border-gold/60 bg-white shadow-sm" aria-label="Language">
       {item("en", "EN")}
       {item("gu", "ગુજરાતી")}
     </div>

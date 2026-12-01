@@ -35,7 +35,7 @@ export function Gallery({
   }
 
   if (photos.length === 0) {
-    return <div className="relative aspect-square w-full bg-tile">{children}</div>;
+    return <div className="relative aspect-square w-full bg-cream">{children}</div>;
   }
 
   return (
@@ -44,7 +44,7 @@ export function Gallery({
         <div
           ref={track}
           onScroll={onScroll}
-          className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-tile [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:aspect-[4/3] lg:aspect-square"
+          className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-[radial-gradient(circle_at_50%_40%,#ffffff,#f4ecdc)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:aspect-[4/3] lg:aspect-square"
           aria-roledescription="carousel"
           aria-label={labels.swipe}
           tabIndex={0}
@@ -76,14 +76,14 @@ export function Gallery({
 
         {photos.length > 1 && (
           <>
-            <span className="absolute bottom-3 right-3 rounded-full bg-ink/80 px-2.5 py-0.5 text-xs font-semibold text-white">
+            <span className="absolute bottom-3 right-3 rounded-full bg-navy/85 px-2.5 py-0.5 text-xs font-semibold text-white ring-1 ring-gold/50">
               {index + 1} / {photos.length}
             </span>
             <button
               onClick={() => go(Math.max(index - 1, 0))}
               disabled={index === 0}
               aria-label="Previous photo"
-              className="absolute left-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-brand shadow disabled:opacity-0 sm:flex"
+              className="absolute left-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-2xl text-navy shadow-md ring-1 ring-gold/40 disabled:opacity-0 sm:flex"
             >
               ‹
             </button>
@@ -91,7 +91,7 @@ export function Gallery({
               onClick={() => go(Math.min(index + 1, photos.length - 1))}
               disabled={index === photos.length - 1}
               aria-label="Next photo"
-              className="absolute right-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-brand shadow disabled:opacity-0 sm:flex"
+              className="absolute right-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-2xl text-navy shadow-md ring-1 ring-gold/40 disabled:opacity-0 sm:flex"
             >
               ›
             </button>
@@ -105,7 +105,7 @@ export function Gallery({
             {photos.map((src, i) => (
               <span
                 key={src}
-                className={"h-2 rounded-full transition-all " + (i === index ? "w-6 bg-brand" : "w-2 bg-[#b8cbe0]")}
+                className={"h-2 rounded-full transition-all " + (i === index ? "w-6 bg-gold" : "w-2 bg-[#d9cba5]")}
               />
             ))}
           </div>

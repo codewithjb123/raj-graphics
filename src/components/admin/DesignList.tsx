@@ -8,7 +8,7 @@ import { photoUrl } from "@/lib/supabase/env";
 import { deleteDesign, friendlyError } from "@/lib/admin-data";
 import { refreshCatalog } from "@/app/actions";
 import { finalPrice, formatRupees, isOfferActive } from "@/lib/pricing";
-import type { Category, DesignWithPhotos } from "@/lib/types";
+import { RANGE_LABEL, type Category, type DesignWithPhotos } from "@/lib/types";
 import { PendingLabel } from "./PendingLabel";
 
 const PAGE_SIZE = 20;
@@ -153,7 +153,7 @@ export function DesignList() {
                   {d.is_trending && <span className="ml-1 rounded bg-accent px-1.5 text-xs font-semibold text-ink">Trending</span>}
                 </span>
                 <span className="truncate text-xs text-muted">
-                  {d.categories?.name_en ?? "Uncategorised"} · {d.range} · Min {d.min_qty} · {d.design_photos.length} photo
+                  {d.categories?.name_en ?? "Uncategorised"} · {RANGE_LABEL[d.range]} · Min {d.min_qty} · {d.design_photos.length} photo
                   {d.design_photos.length === 1 ? "" : "s"}
                 </span>
                 <span className="text-sm font-bold text-brand">

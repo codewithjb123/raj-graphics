@@ -106,6 +106,15 @@ Fill in `src/lib/shop.ts`: address, phone, opening hours, and Google Maps link. 
 - Put the shop number in `.env.local` as `NEXT_PUBLIC_WHATSAPP_NUMBER` (for example 919876543210).
 - Once the site is live, also set `NEXT_PUBLIC_SITE_URL`. The WhatsApp message will then include a link to the exact design.
 
+## Design & WhatsApp (update 2)
+- **Look:** Royal Indian style – logo blue + gold on ivory, Playfair Display / Noto Serif Gujarati headings, toran garland, mandala, and a different gold pattern and banner on every page (`src/app/globals.css`, `src/components/site/PageHero.tsx`, `Ornaments.tsx`).
+- **WhatsApp button** (`src/components/site/WhatsAppLink.tsx`, `src/lib/whatsapp.ts`):
+  - Phones open the WhatsApp app directly (`whatsapp://`). If the app is not installed, it falls back to wa.me.
+  - Computers open WhatsApp Web directly.
+  - The message includes the design code, name, price, minimum quantity and a link to the design page.
+- **Photo in WhatsApp:** WhatsApp doesn't let websites attach photos. Instead, the design link shows a preview with the design photo. The picture is made by `/og/design/<code>` (JPEG, 1200×630), using `sharp`.
+- **Site address for previews:** on Netlify this is automatic. With your own domain, set `NEXT_PUBLIC_SITE_URL=https://yourdomain` in Netlify and redeploy.
+
 ## Project structure
 ```
 supabase/schema.sql        database tables, security rules, storage bucket

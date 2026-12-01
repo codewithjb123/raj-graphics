@@ -22,16 +22,3 @@ export function finalPrice(d: Pick<Design, "price" | "offer_percent" | "offer_en
 export function formatRupees(n: number): string {
   return "₹" + new Intl.NumberFormat("en-IN").format(n);
 }
-
-/** WhatsApp link that opens a chat with the shop, with the design code filled in. */
-export function whatsappLink(code?: string): string {
-  const number = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
-  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
-  let text = code ? whatsappMessage(code) : "Hi Raj Graphics, I want to see your designs";
-  if (code && site) text += `\n${site}/design/${encodeURIComponent(code)}`;
-  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
-}
-
-export function whatsappMessage(code: string): string {
-  return `Hi Raj Graphics, I want design ${code}`;
-}

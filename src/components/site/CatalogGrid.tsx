@@ -9,7 +9,7 @@ import { CardGrid, DesignCard } from "./DesignCard";
 const PAGE = 24;
 
 /**
- * A list of designs with Budget / Medium / Heavy filter buttons and a
+ * A list of designs with Basic / Regular / Premium filter buttons and a
  * "Show more" button, so long categories open quickly on a phone.
  */
 export function CatalogGrid({
@@ -30,7 +30,7 @@ export function CatalogGrid({
   const visible = filtered.slice(0, shown);
 
   if (items.length === 0) {
-    return <p className="rounded-2xl border border-line bg-white p-6 text-center text-muted">{t(lang, "noDesigns")}</p>;
+    return <p className="rounded-2xl bg-white/80 p-8 text-center text-muted ring-1 ring-gold/25">{t(lang, "noDesigns")}</p>;
   }
 
   return (
@@ -49,8 +49,8 @@ export function CatalogGrid({
                 }}
                 aria-pressed={on}
                 className={
-                  "min-h-11 flex-none rounded-full border px-4 text-[15px] font-semibold " +
-                  (on ? "border-brand bg-brand text-white" : "border-brand bg-white text-brand")
+                  "min-h-11 flex-none rounded-full border px-4 text-[15px] font-semibold shadow-sm " +
+                  (on ? "border-navy bg-navy text-white ring-2 ring-gold/50" : "border-gold/50 bg-white text-navy")
                 }
               >
                 {t(lang, r)} <span className="opacity-70">({count})</span>
@@ -61,7 +61,7 @@ export function CatalogGrid({
       )}
 
       {filtered.length === 0 ? (
-        <p className="rounded-2xl border border-line bg-white p-6 text-center text-muted">{t(lang, "noDesigns")}</p>
+        <p className="rounded-2xl bg-white/80 p-8 text-center text-muted ring-1 ring-gold/25">{t(lang, "noDesigns")}</p>
       ) : (
         <CardGrid>
           {visible.map((item) => (
@@ -77,7 +77,7 @@ export function CatalogGrid({
           </span>
           <button
             onClick={() => setShown((n) => n + PAGE)}
-            className="min-h-12 rounded-full border border-brand bg-white px-6 font-bold text-brand"
+            className="min-h-12 rounded-full bg-navy px-7 font-bold text-white shadow-md ring-2 ring-gold/40"
           >
             {t(lang, "loadMore")}
           </button>

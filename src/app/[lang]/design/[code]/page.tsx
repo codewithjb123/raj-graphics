@@ -1,15 +1,18 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDesign, getPrebuildCodes, type DesignDetail } from "@/lib/catalog";
-import { categoryName, formatDate, href, isLang, t, type Lang } from "@/lib/i18n";
-import { formatRupees, whatsappMessage } from "@/lib/pricing";
+import { categoryName, formatDate, isLang, t, type Lang } from "@/lib/i18n";
+import { formatRupees } from "@/lib/pricing";
+import { buildMessage, type DesignForMessage } from "@/lib/whatsapp";
 import { CardGrid, DesignCard } from "@/components/site/DesignCard";
 import { Gallery } from "@/components/site/Gallery";
-import { BackIcon, BoxIcon } from "@/components/site/Icons";
-import { Loading, PageShell, SectionTitle } from "@/components/site/PageShell";
+import { BoxIcon, ChatIcon } from "@/components/site/Icons";
+import { Mandala, OrnamentDivider } from "@/components/site/Ornaments";
+import { BackLink, Loading, PageShell, SectionTitle } from "@/components/site/PageShell";
 import { ViewCounter } from "@/components/site/ViewCounter";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
+import { WhatsAppLink } from "@/components/site/WhatsAppLink";
 
 type Params = Promise<{ lang: string; code: string }>;
 
@@ -17,6 +20,31 @@ export async function generateStaticParams() {
   const codes = await getPrebuildCodes();
   // At least one entry is required; unknown codes are made on first visit
   return (codes.length ? codes : ["RG-0001"]).map((code) => ({ code }));
+}
+
+/** Title, description and photo that WhatsApp/Google show when the link is shared. */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { lang, code: rawCode } = await params;
+  const code = decodeURIComponent(rawCode);
+  const data = isLang(lang) ? await getDesign(code) : null;
+  if (!data) return { title: "Raj Graphics, Surat" };
+  const d = data.design;
+  const kind = d.category ? d.category.name_en : "Kankotri";
+  const title = `${d.code}${d.name ? ` – ${d.name}` : ` – ${kind}`} | Raj Graphics, Surat`;
+  const description = `${formatRupees(d.final)} per card${d.offer ? ` (${d.offer.percent}% off)` : ""} · Min ${d.minQty} cards · ${kind}`;
+  const image = `/og/design/${encodeURIComponent(d.code)}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/design/${encodeURIComponent(d.code)}` },
+    openGraph: {
+      title,
+      description,
+      url: `/design/${encodeURIComponent(d.code)}`,
+      type: "website",
+      images: [{ url: image, width: 1200, height: 630, type: "image/jpeg", alt: `${d.code} ${kind}` }],
+    },
+  };
 }
 
 export default function DesignPage({ params }: { params: Params }) {
@@ -35,76 +63,83 @@ async function DesignContent({ params }: { params: Params }) {
   if (!data) notFound();
   const { design: d, similar } = data;
   const title = d.name || (d.category ? categoryName(d.category, lang) : d.code);
+  const message: DesignForMessage = { code: d.code, name: d.name || undefined, price: d.final, minQty: d.minQty };
 
   return (
-    <PageShell lang={lang} hideFloating>
+    <PageShell lang={lang} theme="design" hideFloating>
       <ViewCounter code={d.code} />
-      <div className="w-full">
-        <div className="px-2 py-1 sm:px-4 sm:py-3">
-          <Link
-            href={d.category ? href(lang, `/category/${d.category.slug}`) : href(lang, "/")}
-            className="inline-flex min-h-11 items-center gap-1 px-2 font-semibold text-brand"
-          >
-            <BackIcon size={20} />
-            {d.category ? categoryName(d.category, lang) : t(lang, "home")}
-          </Link>
+      <Mandala className="pointer-events-none absolute -left-40 top-24 hidden h-[34rem] w-[34rem] animate-spin-slow opacity-[0.12] lg:block" />
+
+      <div className="relative w-full pb-24 lg:pb-0">
+        <div className="px-4 py-2 sm:px-6 sm:py-4">
+          <BackLink
+            lang={lang}
+            path={d.category ? `/category/${d.category.slug}` : "/"}
+            label={d.category ? categoryName(d.category, lang) : undefined}
+          />
         </div>
 
         <div className="lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:px-6">
-        <div className="lg:sticky lg:top-28 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line">
-        <Gallery photos={d.photos} alt={`${d.code} ${d.name}`.trim()} labels={{ photo: t(lang, "photo"), swipe: t(lang, "swipe") }}>
-          {d.offer && (
-            <span className="absolute left-3 top-3 rounded-md bg-offer px-2.5 py-1 text-xs font-bold text-white">
-              {d.offer.percent}% {t(lang, "off")}
-            </span>
-          )}
-          {d.trending && (
-            <span className="absolute right-3 top-3 rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-ink">
-              {t(lang, "trending")}
-            </span>
-          )}
-        </Gallery>
-        </div>
-
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-0 lg:pt-0">
-          <div className="flex flex-col gap-1">
-            <span className="text-sm text-muted">
-              {t(lang, "designCode")}: <b className="text-ink">{d.code}</b>
-            </span>
-            <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{title}</h1>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {d.category && <Chip>{categoryName(d.category, lang)}</Chip>}
-              <Chip>{t(lang, d.range)}</Chip>
-              {d.popular && <Chip>{t(lang, "popular")}</Chip>}
+          {/* Photos in a gold frame */}
+          <div className="sm:px-6 lg:sticky lg:top-28 lg:px-0">
+            <div className="overflow-hidden bg-white p-0 shadow-[0_10px_40px_#0a2a5e1f] ring-1 ring-gold/40 sm:rounded-[28px] sm:p-2">
+              <div className="overflow-hidden sm:rounded-[22px]">
+                <Gallery photos={d.photos} alt={`${d.code} ${d.name}`.trim()} labels={{ photo: t(lang, "photo"), swipe: t(lang, "swipe") }}>
+                  {d.offer && (
+                    <span className="absolute left-3 top-3 rounded-full bg-offer px-3 py-1 text-xs font-bold text-white shadow">
+                      {d.offer.percent}% {t(lang, "off")}
+                    </span>
+                  )}
+                  {d.trending && (
+                    <span className="absolute right-3 top-3 rounded-full bg-gold px-3 py-1 text-xs font-bold text-navy-deep shadow">
+                      ★ {t(lang, "trending")}
+                    </span>
+                  )}
+                </Gallery>
+              </div>
             </div>
           </div>
 
-          <PriceBox d={d} lang={lang} />
-
-          <div className="flex items-center gap-3 rounded-2xl border border-accent bg-[#e8f6fc] px-4 py-3 text-brand">
-            <BoxIcon />
-            <div className="flex flex-col">
-              <span className="text-base font-bold text-ink">
-                {t(lang, "minimumOrder")}: {d.minQty} {t(lang, "cards")}
+          <div className="flex flex-col gap-5 px-4 pt-5 sm:px-6 lg:px-0 lg:pt-0">
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-gold-dark">
+                {t(lang, "designCode")} · {d.code}
               </span>
-              <span className="text-[13px] text-muted">{t(lang, "priceMayChange")}</span>
+              <h1 className="font-heading text-3xl font-bold leading-tight text-navy sm:text-4xl">{title}</h1>
+              <div className="flex flex-wrap gap-1.5">
+                {d.category && <Chip>{categoryName(d.category, lang)}</Chip>}
+                <Chip>{t(lang, d.range)}</Chip>
+                {d.popular && <Chip>★ {t(lang, "popular")}</Chip>}
+              </div>
+            </div>
+
+            <PriceBox d={d} lang={lang} />
+
+            <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-gold-dark ring-1 ring-gold/40">
+              <BoxIcon />
+              <div className="flex flex-col">
+                <span className="text-base font-bold text-navy">
+                  {t(lang, "minimumOrder")}: {d.minQty} {t(lang, "cards")}
+                </span>
+                <span className="text-[13px] text-muted">{t(lang, "priceMayChange")}</span>
+              </div>
+            </div>
+
+            <div className="hidden flex-col gap-2 lg:flex">
+              <WhatsAppButton lang={lang} design={message} />
+              <MessagePreview message={message} lang={lang} />
+            </div>
+
+            <Details d={d} lang={lang} />
+
+            <div className="flex flex-col gap-2 lg:hidden">
+              <MessagePreview message={message} lang={lang} />
             </div>
           </div>
-
-          <Details d={d} lang={lang} />
-
-          <div className="flex flex-col gap-1.5">
-            <WhatsAppButton lang={lang} code={d.code} />
-            <span className="text-center text-xs text-muted">
-              {t(lang, "whatsappWillSay")} “{whatsappMessage(d.code)}”
-            </span>
-          </div>
-
-        </div>
         </div>
 
         {similar.length > 0 && (
-          <section className="px-4 pt-8 sm:px-6">
+          <section className="px-4 pt-12 sm:px-6">
             <SectionTitle title={t(lang, "similar")} />
             <CardGrid>
               {similar.map((item) => (
@@ -114,34 +149,69 @@ async function DesignContent({ params }: { params: Params }) {
           </section>
         )}
       </div>
+
+      {/* Phones: price + WhatsApp always at the bottom of the screen */}
+      <div
+        className="fixed inset-x-0 z-30 border-t border-gold/40 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_#0a2a5e1a] backdrop-blur transition-[bottom] duration-300 lg:hidden"
+        style={{ bottom: "var(--badge-offset, 0px)" }}
+      >
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <div className="flex flex-col leading-tight">
+            <span className="text-xl font-bold text-navy">{formatRupees(d.final)}</span>
+            <span className="text-xs text-muted">
+              {t(lang, "perCard")} · {t(lang, "min")} {d.minQty}
+            </span>
+          </div>
+          <WhatsAppLink
+            design={message}
+            className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-whatsapp px-4 text-[15px] font-bold text-white shadow-lg shadow-whatsapp/30"
+          >
+            <ChatIcon />
+            {t(lang, "enquireOnWhatsApp")}
+          </WhatsAppLink>
+        </div>
+      </div>
     </PageShell>
   );
 }
 
+function MessagePreview({ message, lang }: { message: DesignForMessage; lang: Lang }) {
+  return (
+    <div className="rounded-2xl bg-[#e7f6ec] px-4 py-3 text-[13px] text-[#1b3a28] ring-1 ring-[#bfe3cb]">
+      <span className="mb-1 block text-xs font-semibold text-[#3e6b4f]">{t(lang, "whatsappWillSay")}</span>
+      <span className="whitespace-pre-line">{buildMessage(message)}</span>
+      <span className="block text-[#3e6b4f]">{t(lang, "linkWithPhoto")}</span>
+    </div>
+  );
+}
+
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full bg-tile px-3 py-1 text-xs font-semibold text-brand">{children}</span>;
+  return <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-navy ring-1 ring-gold/40">{children}</span>;
 }
 
 function PriceBox({ d, lang }: { d: DesignDetail; lang: Lang }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-line bg-white px-4 py-3.5">
-      <div className="flex flex-wrap items-baseline gap-x-2.5">
-        <span className="text-3xl font-bold text-brand">{formatRupees(d.final)}</span>
-        {d.offer && (
-          <>
-            <span className="text-lg text-muted line-through">{formatRupees(d.price)}</span>
-            <span className="text-sm font-bold text-offer">
-              {t(lang, "save")} {d.offer.percent}%
-            </span>
-          </>
+    <div className="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#071c40,#0e4c9f)] px-5 py-5 text-white shadow-lg">
+      <div className="pattern-jaal absolute inset-0 opacity-15" aria-hidden="true" />
+      <div className="relative flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <span className="text-4xl font-bold tracking-tight text-white">{formatRupees(d.final)}</span>
+          {d.offer && (
+            <>
+              <span className="text-lg text-white/70 line-through">{formatRupees(d.price)}</span>
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold text-white ring-1 ring-white/40">
+                {t(lang, "save")} {d.offer.percent}%
+              </span>
+            </>
+          )}
+        </div>
+        <span className="text-sm text-white/85">{t(lang, "perCard")}</span>
+        {d.offer?.ends && (
+          <span className="text-sm font-semibold text-white">
+            {t(lang, "offerEnds")} {formatDate(d.offer.ends, lang)}
+          </span>
         )}
       </div>
-      <span className="text-sm text-muted">{t(lang, "perCard")}</span>
-      {d.offer?.ends && (
-        <span className="text-sm font-semibold text-offer">
-          {t(lang, "offerEnds")} {formatDate(d.offer.ends, lang)}
-        </span>
-      )}
     </div>
   );
 }
@@ -157,12 +227,15 @@ function Details({ d, lang }: { d: DesignDetail; lang: Lang }) {
   ];
   return (
     <section>
-      <h2 className="mb-2 text-lg font-bold">{t(lang, "details")}</h2>
-      <dl className="overflow-hidden rounded-2xl border border-line bg-white text-[15px]">
+      <div className="mb-2 flex items-center gap-3">
+        <h2 className="font-heading text-xl font-bold text-navy">{t(lang, "details")}</h2>
+        <OrnamentDivider />
+      </div>
+      <dl className="overflow-hidden rounded-2xl bg-white text-[15px] ring-1 ring-gold/30">
         {rows.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 border-b border-[#e8eef5] px-4 py-3 last:border-b-0">
+          <div key={k} className="flex justify-between gap-4 border-b border-gold/15 px-4 py-3 last:border-b-0">
             <dt className="text-muted">{k}</dt>
-            <dd className="text-right font-semibold">{v}</dd>
+            <dd className="text-right font-semibold text-navy">{v}</dd>
           </div>
         ))}
       </dl>

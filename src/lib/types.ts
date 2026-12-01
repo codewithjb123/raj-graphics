@@ -2,6 +2,22 @@ export type DesignRange = "budget" | "medium" | "heavy";
 
 export const RANGES: DesignRange[] = ["budget", "medium", "heavy"];
 
+/**
+ * Names shown to people. The database keeps budget / medium / heavy,
+ * the website shows Basic / Regular / Premium.
+ */
+export const RANGE_LABEL: Record<DesignRange, string> = { budget: "Basic", medium: "Regular", heavy: "Premium" };
+
+/** Page addresses: /range/basic, /range/regular, /range/premium */
+export const RANGE_SLUG: Record<DesignRange, string> = { budget: "basic", medium: "regular", heavy: "premium" };
+
+/** "premium" → "heavy". Old addresses (/range/heavy) keep working too. */
+export function rangeFromSlug(slug: string): DesignRange | null {
+  const found = RANGES.find((r) => RANGE_SLUG[r] === slug);
+  if (found) return found;
+  return RANGES.includes(slug as DesignRange) ? (slug as DesignRange) : null;
+}
+
 export interface Category {
   id: number;
   slug: string;
