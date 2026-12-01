@@ -30,7 +30,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
-      <Image src="/logo.png" alt="Raj Graphics" width={150} height={77} priority />
+      <Image src="/logo.png" alt="Raj Graphics" width={150} height={77} priority className="h-auto w-[150px] self-start" />
       <h1 className="mt-4 text-2xl font-bold">Admin login</h1>
       <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold">

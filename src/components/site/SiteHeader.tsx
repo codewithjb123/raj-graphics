@@ -14,7 +14,7 @@ export function SiteHeader({ lang }: { lang: Lang }) {
     <header className="sticky top-0 z-20 bg-white/85 shadow-[0_1px_0_#c9a22733] backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-2 sm:px-6 sm:py-2.5">
         <Link href={href(lang, "/")} className="flex flex-col gap-0.5" aria-label="Raj Graphics – home">
-          <Image src="/logo.png" alt="Raj Graphics" width={160} height={82} priority className="h-10 w-auto sm:h-13" />
+          <Image src="/logo.png" alt="Raj Graphics" width={160} height={82} priority className="h-10 w-auto self-start object-contain sm:h-13" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-dark sm:text-[11px]">
             {t(lang, "tagline")}
           </span>
