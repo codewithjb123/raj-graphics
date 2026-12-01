@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/* Raj Graphics brand colours (from the logo) */
+@theme inline {
+  --color-brand: #0e4c9f;        /* dark blue – buttons, prices, headings */
+  --color-brand-dark: #0a3a7a;
+  --color-accent: #1aafdc;       /* light blue – badges, lines */
+  --color-ink: #0b1b33;          /* main text */
+  --color-muted: #4a5a70;        /* secondary text */
+  --color-surface: #f5f9fd;      /* page background */
+  --color-tile: #e3eef8;         /* photo placeholders */
+  --color-line: #dce6f0;         /* card borders */
+  --color-offer: #b3261e;        /* discount badges */
+  --color-whatsapp: #1e7a45;
+  --font-sans: var(--font-hind), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+/* ---------- Touch & click feedback (whole site) ---------- */
+@layer base {
+  button:not(:disabled),
+  a[href],
+  select,
+  label:has(input[type="checkbox"]) {
+    cursor: pointer;
+  }
+
+  button,
+  a[href] {
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 0.1s ease,
+      filter 0.15s ease,
+      background-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  /* Hover (mouse): slightly darker */
+  @media (hover: hover) {
+    button:not(:disabled):hover,
+    a[href]:hover {
+      filter: brightness(0.94);
+    }
+  }
+
+  /* Press (finger or mouse): shrink a little and darken */
+  button:not(:disabled):active,
+  a[href]:active {
+    transform: scale(0.96);
+    filter: brightness(0.88);
+  }
+
+  /* Keyboard focus ring */
+  button:focus-visible,
+  a[href]:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Text fields: blue border while typing */
+  input:not([type="checkbox"]):focus,
+  select:focus {
+    border-color: var(--color-brand);
+  }
+}
+
+/* Small spinner used while a page is opening */
+@keyframes rg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@layer components {
+  .rg-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 999px;
+    animation: rg-spin 0.7s linear infinite;
+  }
+}
