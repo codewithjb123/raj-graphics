@@ -34,9 +34,14 @@ export function DesignCard({ item, lang, showEnds = false }: { item: CardItem; l
             ★ {t(lang, "trending")}
           </span>
         )}
+        {item.isPdf && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-navy px-2 py-0.5 text-[11px] font-bold text-white ring-1 ring-gold/60">
+            {t(lang, "pdfBadge")}
+          </span>
+        )}
         {item.photoCount > 1 && (
           <span className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-navy backdrop-blur">
-            {item.photoCount} {t(lang, "photos")}
+            {item.photoCount} {t(lang, item.isPdf ? "pagesWord" : "photos")}
           </span>
         )}
       </div>
@@ -52,11 +57,16 @@ export function DesignCard({ item, lang, showEnds = false }: { item: CardItem; l
         <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
           <span className="text-lg font-bold text-navy">{formatRupees(item.final)}</span>
           {item.offer && <span className="text-[13px] text-muted line-through">{formatRupees(item.price)}</span>}
-          <span className="text-xs text-muted">/ {t(lang, "perCard")}</span>
+          <span className="text-xs text-muted">/ {t(lang, item.isPdf ? "perPdf" : "perCard")}</span>
         </span>
         <span className="text-xs text-muted">
-          {t(lang, "min")} {item.minQty} {t(lang, "cards")}
+          {item.isPdf ? t(lang, "digitalTitle") : `${t(lang, "min")} ${item.minQty} ${t(lang, "cards")}`}
         </span>
+        {!item.isPdf && item.impressions && (
+          <span className="text-xs text-muted">
+            {t(lang, "impression")}: <b className="font-semibold text-navy">{item.impressions}</b>
+          </span>
+        )}
         {showEnds && item.offer?.ends && (
           <span className="mt-0.5 text-xs font-semibold text-offer">
             {t(lang, "offerEnds")} {formatDate(item.offer.ends, lang)}

@@ -27,10 +27,12 @@ export interface CardItem {
   final: number; // price after offer
   offer: { percent: number; ends: string | null } | null;
   minQty: number;
+  impressions: number | null;
   popular: boolean;
   trending: boolean;
   mainPhoto: string | null;
   photoCount: number;
+  isPdf: boolean; // PDF Kankotri: digital design, price per PDF, photos are watermarked pages
 }
 
 export interface DesignDetail extends CardItem {
@@ -41,8 +43,8 @@ export interface DesignDetail extends CardItem {
 }
 
 const SELECT =
-  "code,name,range,price,offer_percent,offer_ends,min_qty,is_popular,is_trending,size,paper,ready_in_days," +
-  "categories(slug,name_en,name_gu),design_photos(path,position)";
+  "code,name,range,price,offer_percent,offer_ends,min_qty,impressions,is_popular,is_trending,size,paper,ready_in_days," +
+  "categories(slug,name_en,name_gu,is_pdf),design_photos(path,position)";
 
 interface RawDesign {
   code: string;
@@ -52,12 +54,13 @@ interface RawDesign {
   offer_percent: number | null;
   offer_ends: string | null;
   min_qty: number;
+  impressions: number | null;
   is_popular: boolean;
   is_trending: boolean;
   size: string;
   paper: string;
   ready_in_days: number | null;
-  categories: Pick<Category, "slug" | "name_en" | "name_gu"> | null;
+  categories: Pick<Category, "slug" | "name_en" | "name_gu" | "is_pdf"> | null;
   design_photos: { path: string; position: number }[];
 }
 
@@ -67,16 +70,18 @@ function toDetail(d: RawDesign): DesignDetail {
   return {
     code: d.code,
     name: d.name,
-    category: d.categories,
+    category: d.categories ? { slug: d.categories.slug, name_en: d.categories.name_en, name_gu: d.categories.name_gu } : null,
     range: d.range,
     price: Math.round(Number(d.price)),
     final: finalPrice(priced),
     offer: isOfferActive(priced) ? { percent: d.offer_percent as number, ends: d.offer_ends } : null,
     minQty: d.min_qty,
+    impressions: d.impressions ?? null,
     popular: d.is_popular,
     trending: d.is_trending,
     mainPhoto: photos[0] ?? null,
     photoCount: photos.length,
+    isPdf: d.categories?.is_pdf ?? false,
     photos,
     size: d.size,
     paper: d.paper,

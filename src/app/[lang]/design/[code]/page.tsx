@@ -31,7 +31,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const d = data.design;
   const kind = d.category ? d.category.name_en : "Kankotri";
   const title = `${d.code}${d.name ? ` – ${d.name}` : ` – ${kind}`} | Raj Graphics, Surat`;
-  const description = `${formatRupees(d.final)} per card${d.offer ? ` (${d.offer.percent}% off)` : ""} · Min ${d.minQty} cards · ${kind}`;
+  const offerText = d.offer ? ` (${d.offer.percent}% off)` : "";
+  const description = d.isPdf
+    ? `${formatRupees(d.final)} per PDF${offerText} · Digital invitation · ${d.photoCount} pages`
+    : `${formatRupees(d.final)} per card${offerText} · Min ${d.minQty} cards · ${kind}`;
   const image = `/og/design/${encodeURIComponent(d.code)}`;
   return {
     title,
@@ -63,7 +66,13 @@ async function DesignContent({ params }: { params: Params }) {
   if (!data) notFound();
   const { design: d, similar } = data;
   const title = d.name || (d.category ? categoryName(d.category, lang) : d.code);
-  const message: DesignForMessage = { code: d.code, name: d.name || undefined, price: d.final, minQty: d.minQty };
+  const message: DesignForMessage = {
+    code: d.code,
+    name: d.name || undefined,
+    price: d.final,
+    minQty: d.minQty,
+    unit: d.isPdf ? "pdf" : "card",
+  };
 
   return (
     <PageShell lang={lang} theme="design" hideFloating>
@@ -84,7 +93,7 @@ async function DesignContent({ params }: { params: Params }) {
           <div className="sm:px-6 lg:sticky lg:top-28 lg:px-0">
             <div className="overflow-hidden bg-white p-0 shadow-[0_10px_40px_#0a2a5e1f] ring-1 ring-gold/40 sm:rounded-[28px] sm:p-2">
               <div className="overflow-hidden sm:rounded-[22px]">
-                <Gallery photos={d.photos} alt={`${d.code} ${d.name}`.trim()} labels={{ photo: t(lang, "photo"), swipe: t(lang, "swipe") }}>
+                <Gallery photos={d.photos} alt={`${d.code} ${d.name}`.trim()} labels={{ photo: t(lang, d.isPdf ? "page" : "photo"), swipe: t(lang, d.isPdf ? "swipePages" : "swipe") }}>
                   {d.offer && (
                     <span className="absolute left-3 top-3 rounded-full bg-offer px-3 py-1 text-xs font-bold text-white shadow">
                       {d.offer.percent}% {t(lang, "off")}
@@ -115,15 +124,32 @@ async function DesignContent({ params }: { params: Params }) {
 
             <PriceBox d={d} lang={lang} />
 
-            <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-gold-dark ring-1 ring-gold/40">
-              <BoxIcon />
-              <div className="flex flex-col">
-                <span className="text-base font-bold text-navy">
-                  {t(lang, "minimumOrder")}: {d.minQty} {t(lang, "cards")}
-                </span>
-                <span className="text-[13px] text-muted">{t(lang, "priceMayChange")}</span>
+            {d.isPdf ? (
+              <div className="flex items-start gap-3 rounded-2xl bg-white px-4 py-3 text-gold-dark ring-1 ring-gold/40">
+                <PdfIcon />
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-base font-bold text-navy">
+                    {t(lang, "digitalTitle")} · {d.photoCount} {t(lang, "pagesWord")}
+                  </span>
+                  <span className="text-[13px] leading-snug text-muted">{t(lang, "digitalNote")}</span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-gold-dark ring-1 ring-gold/40">
+                <BoxIcon />
+                <div className="flex flex-col">
+                  <span className="text-base font-bold text-navy">
+                    {t(lang, "minimumOrder")}: {d.minQty} {t(lang, "cards")}
+                  </span>
+                  {d.impressions && (
+                    <span className="text-base font-bold text-navy">
+                      {t(lang, "impression")}: {d.impressions}
+                    </span>
+                  )}
+                  <span className="text-[13px] text-muted">{t(lang, "priceMayChange")}</span>
+                </div>
+              </div>
+            )}
 
             <div className="hidden flex-col gap-2 lg:flex">
               <WhatsAppButton lang={lang} design={message} />
@@ -159,7 +185,7 @@ async function DesignContent({ params }: { params: Params }) {
           <div className="flex flex-col leading-tight">
             <span className="text-xl font-bold text-navy">{formatRupees(d.final)}</span>
             <span className="text-xs text-muted">
-              {t(lang, "perCard")} · {t(lang, "min")} {d.minQty}
+              {d.isPdf ? t(lang, "perPdf") : `${t(lang, "perCard")} · ${t(lang, "min")} ${d.minQty}`}
             </span>
           </div>
           <WhatsAppLink
@@ -205,7 +231,7 @@ function PriceBox({ d, lang }: { d: DesignDetail; lang: Lang }) {
             </>
           )}
         </div>
-        <span className="text-sm text-white/85">{t(lang, "perCard")}</span>
+        <span className="text-sm text-white/85">{t(lang, d.isPdf ? "perPdf" : "perCard")}</span>
         {d.offer?.ends && (
           <span className="text-sm font-semibold text-white">
             {t(lang, "offerEnds")} {formatDate(d.offer.ends, lang)}
@@ -221,6 +247,8 @@ function Details({ d, lang }: { d: DesignDetail; lang: Lang }) {
     [t(lang, "designCode"), d.code],
     ...(d.category ? [[t(lang, "type"), categoryName(d.category, lang)] as [string, string]] : []),
     [t(lang, "range"), t(lang, d.range)],
+    ...(d.isPdf ? [[t(lang, "pagesLabel"), String(d.photoCount)] as [string, string]] : []),
+    ...(!d.isPdf && d.impressions ? [[t(lang, "impression"), String(d.impressions)] as [string, string]] : []),
     ...(d.size ? [[t(lang, "size"), d.size] as [string, string]] : []),
     ...(d.paper ? [[t(lang, "paper"), d.paper] as [string, string]] : []),
     ...(d.readyInDays ? [[t(lang, "readyIn"), `${d.readyInDays} ${t(lang, "days")}`] as [string, string]] : []),
@@ -240,5 +268,15 @@ function Details({ d, lang }: { d: DesignDetail; lang: Lang }) {
         ))}
       </dl>
     </section>
+  );
+}
+
+function PdfIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="mt-0.5 flex-none">
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+      <path d="M9 15h6M9 18h4" />
+    </svg>
   );
 }

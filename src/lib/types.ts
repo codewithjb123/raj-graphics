@@ -24,6 +24,7 @@ export interface Category {
   name_en: string;
   name_gu: string;
   sort_order: number;
+  is_pdf: boolean; // PDF Kankotri: digital designs, price per PDF, pages watermarked
 }
 
 export interface DesignPhoto {
@@ -43,6 +44,7 @@ export interface Design {
   offer_percent: number | null;
   offer_ends: string | null; // YYYY-MM-DD
   min_qty: number;
+  impressions: number | null; // printing impressions, e.g. 2, 3, 4 (optional)
   size: string;
   paper: string;
   ready_in_days: number | null;

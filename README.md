@@ -115,6 +115,19 @@ Fill in `src/lib/shop.ts`: address, phone, opening hours, and Google Maps link. 
 - **Photo in WhatsApp:** WhatsApp doesn't let websites attach photos. Instead, the design link shows a preview with the design photo. The picture is made by `/og/design/<code>` (JPEG, 1200×630), using `sharp`.
 - **Site address for previews:** on Netlify this is automatic. With your own domain, set `NEXT_PUBLIC_SITE_URL=https://yourdomain` in Netlify and redeploy.
 
+## PDF Kankotri (digital invitations)
+- **Existing database:** run `supabase/update-pdf-kankotri.sql` once in the Supabase SQL Editor. It adds the "PDF Kankotri" category and removes the column from the earlier PDF test. New installs get this from `schema.sql`.
+- **Any category can be a PDF category:** Admin → Categories → tick **PDF category**.
+- **Adding a design in a PDF category:**
+  1. Choose the category first, then click **Upload PDF**.
+  2. In the browser, every page becomes a picture with the Raj Graphics logo tiled diagonally across it. The watermark is burned in and can't be removed.
+  3. Only these pictures are uploaded. The original PDF never leaves your computer.
+  4. Pictures added by hand in a PDF category get the watermark too.
+- **Limits:** max 20 pages per design and 40 MB per PDF file.
+- **Price** is per PDF, and there's no minimum quantity.
+- **Customers** see "per PDF", the page count, and a note that the final PDF comes without the watermark. WhatsApp messages say "per PDF (digital invitation)".
+- **Technical:** the PDF reader is `pdfjs-dist` (pinned version). Its helper file is in `public/pdf.worker.min.mjs`. If you update `pdfjs-dist`, copy the new `node_modules/pdfjs-dist/build/pdf.worker.min.mjs` there too.
+
 ## Project structure
 ```
 supabase/schema.sql        database tables, security rules, storage bucket

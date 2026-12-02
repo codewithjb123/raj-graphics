@@ -12,6 +12,7 @@ export interface DesignForMessage {
   name?: string;
   price?: number; // final price per card
   minQty?: number;
+  unit?: "card" | "pdf"; // PDF Kankotri is priced per PDF, without a minimum
 }
 
 export function shopNumber(): string {
@@ -23,7 +24,8 @@ export function buildMessage(design: DesignForMessage | undefined, pageUrl?: str
   const lines = ["Hi Raj Graphics, I want this design:", design.name ? `${design.code} – ${design.name}` : design.code];
   if (design.price !== undefined) {
     const price = "₹" + new Intl.NumberFormat("en-IN").format(design.price);
-    lines.push(design.minQty ? `Price: ${price} per card (min ${design.minQty} cards)` : `Price: ${price} per card`);
+    if (design.unit === "pdf") lines.push(`Price: ${price} per PDF (digital invitation)`);
+    else lines.push(design.minQty ? `Price: ${price} per card (min ${design.minQty} cards)` : `Price: ${price} per card`);
   }
   if (pageUrl) lines.push(pageUrl); // WhatsApp turns this into a photo preview
   return lines.join("\n");

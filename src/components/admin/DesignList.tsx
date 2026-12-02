@@ -13,7 +13,7 @@ import { PendingLabel } from "./PendingLabel";
 
 const PAGE_SIZE = 20;
 
-type Row = DesignWithPhotos & { categories: { name_en: string } | null };
+type Row = DesignWithPhotos & { categories: { name_en: string; is_pdf: boolean } | null };
 
 export function DesignList() {
   const [search, setSearch] = useState("");
@@ -49,7 +49,7 @@ export function DesignList() {
     const supabase = createClient();
     let req = supabase
       .from("designs")
-      .select("*, categories(name_en), design_photos(id, design_id, path, position)", { count: "exact" })
+      .select("*, categories(name_en, is_pdf), design_photos(id, design_id, path, position)", { count: "exact" })
       .order("created_at", { ascending: false })
       .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
 
@@ -153,11 +153,11 @@ export function DesignList() {
                   {d.is_trending && <span className="ml-1 rounded bg-accent px-1.5 text-xs font-semibold text-ink">Trending</span>}
                 </span>
                 <span className="truncate text-xs text-muted">
-                  {d.categories?.name_en ?? "Uncategorised"} · {RANGE_LABEL[d.range]} · Min {d.min_qty} · {d.design_photos.length} photo
+                  {d.categories?.name_en ?? "Uncategorised"} · {RANGE_LABEL[d.range]}{d.categories?.is_pdf ? "" : ` · Min ${d.min_qty}`}{!d.categories?.is_pdf && d.impressions ? ` · ${d.impressions} imp.` : ""} · {d.design_photos.length} {d.categories?.is_pdf ? "page" : "photo"}
                   {d.design_photos.length === 1 ? "" : "s"}
                 </span>
                 <span className="text-sm font-bold text-brand">
-                  {formatRupees(finalPrice(d))} / card
+                  {formatRupees(finalPrice(d))} / {d.categories?.is_pdf ? "PDF" : "card"}
                   {offer && (
                     <span className="ml-1 font-semibold text-offer">
                       ({d.offer_percent}% off, was {formatRupees(Math.round(Number(d.price)))})

@@ -28,6 +28,7 @@ create table if not exists public.categories (
   name_en     text not null,
   name_gu     text not null default '',
   sort_order  int  not null default 0,
+  is_pdf      boolean not null default false,  -- PDF Kankotri: designs are digital PDFs, pages get a watermark
   created_at  timestamptz not null default now()
 );
 
@@ -46,6 +47,7 @@ create table if not exists public.designs (
   offer_percent  int check (offer_percent between 1 and 90),  -- null = no offer
   offer_ends     date,                                         -- null = offer has no end date
   min_qty        int not null default 100 check (min_qty > 0),
+  impressions    int check (impressions between 1 and 20),  -- printing impressions, e.g. 2, 3, 4 (optional)
   size           text not null default '',
   paper          text not null default '',
   ready_in_days  int,
@@ -166,4 +168,8 @@ insert into public.categories (slug, name_en, name_gu, sort_order) values
   ('laser-cut',        'Laser Cut',        'લેસર કટ કંકોત્રી', 4),
   ('scroll-kankotri',  'Scroll Kankotri',  'સ્ક્રોલ કંકોત્રી',  5),
   ('other-cards',      'Other Cards',      'અન્ય કાર્ડ',         6)
+on conflict (slug) do nothing;
+
+insert into public.categories (slug, name_en, name_gu, sort_order, is_pdf) values
+  ('pdf-kankotri', 'PDF Kankotri', 'PDF કંકોત્રી', 7, true)
 on conflict (slug) do nothing;

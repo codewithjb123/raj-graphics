@@ -5,7 +5,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { photoUrl } from "@/lib/supabase/env";
-import { compressImage } from "@/lib/image";
+import { compressImage, loadWatermarkLogo } from "@/lib/image";
+import { MAX_PDF_PAGES, pdfToWatermarkedPages } from "@/lib/pdf-pages";
 import { deleteDesign, friendlyError } from "@/lib/admin-data";
 import { refreshCatalog } from "@/app/actions";
 import { normalizeCode } from "@/lib/slug";
@@ -13,6 +14,8 @@ import { finalPrice, formatRupees } from "@/lib/pricing";
 import { RANGES, RANGE_LABEL, type Category, type DesignRange, type DesignWithPhotos } from "@/lib/types";
 
 const MAX_PHOTOS = 6;
+const MAX_PDF_SIZE_MB = 40;
+
 
 type Photo =
   | { key: string; kind: "existing"; id: number; path: string; preview: string }
@@ -27,6 +30,7 @@ interface Fields {
   offerPercent: string;
   offerEnds: string;
   minQty: string;
+  impressions: string; // "" = not set
   size: string;
   paper: string;
   readyInDays: string;
@@ -44,6 +48,7 @@ const EMPTY: Fields = {
   offerPercent: "",
   offerEnds: "",
   minQty: "100",
+  impressions: "",
   size: "",
   paper: "",
   readyInDays: "",
@@ -59,6 +64,7 @@ export function DesignForm({ id }: { id?: number }) {
   const router = useRouter();
   const isEdit = id !== undefined;
   const fileInput = useRef<HTMLInputElement>(null);
+  const pdfInput = useRef<HTMLInputElement>(null);
   // If saving a new design fails half-way, the retry updates it instead of inserting twice
   const createdId = useRef<number | undefined>(undefined);
 
@@ -68,8 +74,13 @@ export function DesignForm({ id }: { id?: number }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(isEdit);
   const [preparing, setPreparing] = useState(false);
+  const [progress, setProgress] = useState("");
   const [saving, setSaving] = useState("");
   const [error, setError] = useState("");
+
+  // PDF Kankotri: pages are pictures with the watermark, price is per PDF
+  const isPdfCategory = categories.find((c) => String(c.id) === fields.categoryId)?.is_pdf ?? false;
+  const maxPictures = isPdfCategory ? MAX_PDF_PAGES : MAX_PHOTOS;
 
   const set = <K extends keyof Fields>(key: K, value: Fields[K]) => setFields((f) => ({ ...f, [key]: value }));
 
@@ -107,6 +118,7 @@ export function DesignForm({ id }: { id?: number }) {
           offerPercent: d.offer_percent ? String(d.offer_percent) : "",
           offerEnds: d.offer_ends ?? "",
           minQty: String(d.min_qty),
+          impressions: d.impressions ? String(d.impressions) : "",
           size: d.size,
           paper: d.paper,
           readyInDays: d.ready_in_days ? String(d.ready_in_days) : "",
@@ -128,15 +140,16 @@ export function DesignForm({ id }: { id?: number }) {
 
   async function addFiles(files: FileList | null) {
     if (!files?.length) return;
-    const room = MAX_PHOTOS - photos.length;
+    const room = maxPictures - photos.length;
     const list = Array.from(files).slice(0, room);
-    if (files.length > room) window.alert(`Only ${MAX_PHOTOS} photos per design. Extra photos were skipped.`);
+    if (files.length > room) window.alert(`Only ${maxPictures} pictures per design. Extra pictures were skipped.`);
     setPreparing(true);
     setError("");
     try {
+      const watermark = isPdfCategory ? await loadWatermarkLogo() : null;
       const added: Photo[] = [];
       for (const file of list) {
-        const blob = await compressImage(file);
+        const blob = await compressImage(file, { watermark });
         added.push({ key: crypto.randomUUID(), kind: "new", blob, preview: URL.createObjectURL(blob) });
       }
       setPhotos((p) => [...p, ...added]);
@@ -145,6 +158,52 @@ export function DesignForm({ id }: { id?: number }) {
     } finally {
       setPreparing(false);
       if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
+  /** PDF Kankotri: every page becomes a watermarked picture. The PDF itself is not uploaded. */
+  async function addPdf(files: FileList | null) {
+    const file = files?.[0];
+    if (pdfInput.current) pdfInput.current.value = "";
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setError("Please choose a PDF file.");
+      return;
+    }
+    if (file.size > MAX_PDF_SIZE_MB * 1024 * 1024) {
+      setError(`This PDF is too big (over ${MAX_PDF_SIZE_MB} MB) for the browser to open quickly. Please save a smaller copy.`);
+      return;
+    }
+    const room = maxPictures - photos.length;
+    if (room <= 0) {
+      setError(`This design already has ${maxPictures} pages. Remove some first.`);
+      return;
+    }
+    setPreparing(true);
+    setError("");
+    try {
+      const logo = await loadWatermarkLogo();
+      const { pages, totalPages } = await pdfToWatermarkedPages(
+        file,
+        logo,
+        (done, total) => setProgress(`Adding watermark… page ${Math.min(done + 1, total)} of ${total}`),
+        room,
+      );
+      const added: Photo[] = pages.map((blob) => ({
+        key: crypto.randomUUID(),
+        kind: "new",
+        blob,
+        preview: URL.createObjectURL(blob),
+      }));
+      setPhotos((p) => [...p, ...added]);
+      if (totalPages > pages.length) {
+        window.alert(`This PDF has ${totalPages} pages. Only the first ${pages.length} were added (max ${maxPictures} per design).`);
+      }
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setPreparing(false);
+      setProgress("");
     }
   }
 
@@ -179,12 +238,15 @@ export function DesignForm({ id }: { id?: number }) {
     const code = normalizeCode(fields.code);
     const price = Number(fields.price);
     const offer = fields.offerPercent ? Number(fields.offerPercent) : null;
-    const minQty = Number(fields.minQty);
+    const minQty = isPdfCategory ? 1 : Number(fields.minQty);
     if (!code) return setError("Please enter a design code.");
-    if (!fields.price || !(price >= 0)) return setError("Please enter the price per card.");
+    if (!fields.price || !(price >= 0)) return setError(isPdfCategory ? "Please enter the price per PDF." : "Please enter the price per card.");
     if (offer !== null && !(offer >= 1 && offer <= 90)) return setError("Offer % must be between 1 and 90.");
     if (!(minQty >= 1)) return setError("Minimum quantity must be at least 1.");
-    if (photos.length === 0 && !window.confirm("This design has no photos. Save anyway?")) return;
+    const impressions = !isPdfCategory && fields.impressions.trim() ? Number(fields.impressions) : null;
+    if (impressions !== null && !(Number.isInteger(impressions) && impressions >= 1 && impressions <= 20))
+      return setError("Impression must be a whole number from 1 to 20 (e.g. 2, 3, 4).");
+    if (photos.length === 0 && !window.confirm(isPdfCategory ? "This PDF design has no pages yet. Save anyway?" : "This design has no photos. Save anyway?")) return;
 
     const row = {
       code,
@@ -195,6 +257,7 @@ export function DesignForm({ id }: { id?: number }) {
       offer_percent: offer,
       offer_ends: offer && fields.offerEnds ? fields.offerEnds : null,
       min_qty: Math.round(minQty),
+      impressions,
       size: fields.size.trim(),
       paper: fields.paper.trim(),
       ready_in_days: fields.readyInDays ? Math.round(Number(fields.readyInDays)) : null,
@@ -291,10 +354,47 @@ export function DesignForm({ id }: { id?: number }) {
     <form onSubmit={save} className="flex flex-col gap-4">
       <h1 className="text-xl font-bold">{isEdit ? `Edit ${fields.code}` : "New design"}</h1>
 
-      {/* Photos */}
+      <label className={labelCls}>
+        Category (choose first)
+        <select value={fields.categoryId} onChange={(e) => set("categoryId", e.target.value)} className={inputCls}>
+          <option value="">Uncategorised</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name_en}
+              {c.is_pdf ? " (PDF)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {/* Photos / PDF pages */}
       <section className="flex flex-col gap-2">
+        {isPdfCategory && (
+          <div className="flex flex-col gap-2 rounded-xl border border-accent bg-[#e8f6fc] p-3 text-sm">
+            <b>PDF Kankotri</b>
+            <span>
+              Upload the PDF: every page becomes a picture with your logo watermark across the whole page. Your original
+              PDF is <b>not</b> uploaded – keep it on your computer to send to the customer.
+            </span>
+            <button
+              type="button"
+              onClick={() => pdfInput.current?.click()}
+              disabled={preparing || photos.length >= maxPictures}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand font-bold text-white disabled:opacity-60"
+            >
+              {preparing && progress ? (
+                <>
+                  <span className="rg-spinner" aria-hidden="true" /> {progress}
+                </>
+              ) : (
+                "Upload PDF"
+              )}
+            </button>
+            <input ref={pdfInput} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => addPdf(e.target.files)} />
+          </div>
+        )}
         <span className="text-sm font-semibold">
-          Photos ({photos.length}/{MAX_PHOTOS}) – the first photo is the main photo
+          {isPdfCategory ? "Pages" : "Photos"} ({photos.length}/{maxPictures}) – the first one is the main picture
         </span>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {photos.map((p, i) => (
@@ -345,7 +445,7 @@ export function DesignForm({ id }: { id?: number }) {
               </div>
             </div>
           ))}
-          {photos.length < MAX_PHOTOS && (
+          {photos.length < maxPictures && (
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
@@ -353,7 +453,9 @@ export function DesignForm({ id }: { id?: number }) {
               className="flex aspect-square flex-col items-center justify-center rounded-lg border-2 border-dashed border-[#8fa6c0] bg-white text-brand disabled:opacity-60"
             >
               <span className="text-3xl leading-none">+</span>
-              <span className="mt-1 text-xs font-semibold">{preparing ? "Preparing…" : "Add photos"}</span>
+              <span className="mt-1 text-xs font-semibold">
+                {preparing ? "Preparing…" : isPdfCategory ? "Add pictures" : "Add photos"}
+              </span>
             </button>
           )}
         </div>
@@ -365,7 +467,11 @@ export function DesignForm({ id }: { id?: number }) {
           hidden
           onChange={(e) => addFiles(e.target.files)}
         />
-        <span className="text-xs text-muted">Photos are made smaller automatically before upload.</span>
+        <span className="text-xs text-muted">
+          {isPdfCategory
+            ? "Pictures added here also get the watermark. They are made smaller automatically before upload."
+            : "Photos are made smaller automatically before upload."}
+        </span>
       </section>
 
       {/* Details */}
@@ -377,17 +483,6 @@ export function DesignForm({ id }: { id?: number }) {
         <label className={labelCls}>
           Name (optional)
           <input value={fields.name} onChange={(e) => set("name", e.target.value)} placeholder="Royal Box Kankotri" className={inputCls} />
-        </label>
-        <label className={labelCls + " col-span-2 sm:col-span-1"}>
-          Category
-          <select value={fields.categoryId} onChange={(e) => set("categoryId", e.target.value)} className={inputCls}>
-            <option value="">Uncategorised</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name_en}
-              </option>
-            ))}
-          </select>
         </label>
         <fieldset className="col-span-2 flex flex-col gap-1 sm:col-span-1">
           <legend className="mb-1 text-sm font-semibold">Range</legend>
@@ -409,13 +504,27 @@ export function DesignForm({ id }: { id?: number }) {
           </div>
         </fieldset>
         <label className={labelCls}>
-          Price per card (₹) *
+          {isPdfCategory ? "Price per PDF (₹) *" : "Price per card (₹) *"}
           <input value={fields.price} onChange={(e) => set("price", e.target.value)} inputMode="decimal" placeholder="45" required className={inputCls} />
         </label>
-        <label className={labelCls}>
-          Min quantity *
-          <input value={fields.minQty} onChange={(e) => set("minQty", e.target.value)} inputMode="numeric" required className={inputCls} />
-        </label>
+        {!isPdfCategory && (
+          <label className={labelCls}>
+            Min quantity *
+            <input value={fields.minQty} onChange={(e) => set("minQty", e.target.value)} inputMode="numeric" required className={inputCls} />
+          </label>
+        )}
+        {!isPdfCategory && (
+          <label className={labelCls}>
+            Impression (optional)
+            <input
+              value={fields.impressions}
+              onChange={(e) => set("impressions", e.target.value)}
+              inputMode="numeric"
+              placeholder="e.g. 3"
+              className={inputCls}
+            />
+          </label>
+        )}
         <label className={labelCls}>
           Offer % (optional)
           <input value={fields.offerPercent} onChange={(e) => set("offerPercent", e.target.value)} inputMode="numeric" placeholder="15" className={inputCls} />
@@ -426,20 +535,24 @@ export function DesignForm({ id }: { id?: number }) {
         </label>
         {previewPrice !== null && (
           <p className="col-span-2 rounded-lg bg-[#e8f6fc] px-3 py-2 text-sm">
-            Customers will see: <b className="text-brand">{formatRupees(previewPrice)} per card</b>
+            Customers will see: <b className="text-brand">{formatRupees(previewPrice)} {isPdfCategory ? "per PDF" : "per card"}</b>
             {fields.offerPercent && previewPrice !== Math.round(Number(fields.price)) && (
               <span className="text-muted"> (was {formatRupees(Math.round(Number(fields.price)))})</span>
             )}
           </p>
         )}
-        <label className={labelCls}>
-          Size (optional)
-          <input value={fields.size} onChange={(e) => set("size", e.target.value)} placeholder='7" × 10"' className={inputCls} />
-        </label>
-        <label className={labelCls}>
-          Paper (optional)
-          <input value={fields.paper} onChange={(e) => set("paper", e.target.value)} placeholder="Art paper 300 GSM" className={inputCls} />
-        </label>
+        {!isPdfCategory && (
+          <>
+            <label className={labelCls}>
+              Size (optional)
+              <input value={fields.size} onChange={(e) => set("size", e.target.value)} placeholder='7" × 10"' className={inputCls} />
+            </label>
+            <label className={labelCls}>
+              Paper (optional)
+              <input value={fields.paper} onChange={(e) => set("paper", e.target.value)} placeholder="Art paper 300 GSM" className={inputCls} />
+            </label>
+          </>
+        )}
         <label className={labelCls}>
           Ready in (days)
           <input value={fields.readyInDays} onChange={(e) => set("readyInDays", e.target.value)} inputMode="numeric" placeholder="5" className={inputCls} />
@@ -474,3 +587,4 @@ export function DesignForm({ id }: { id?: number }) {
     </form>
   );
 }
+

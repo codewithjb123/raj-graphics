@@ -19,11 +19,13 @@ export function CategoryManager() {
 
   const [nameEn, setNameEn] = useState("");
   const [nameGu, setNameGu] = useState("");
+  const [isPdf, setIsPdf] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const [editId, setEditId] = useState<number | null>(null);
   const [editEn, setEditEn] = useState("");
   const [editGu, setEditGu] = useState("");
+  const [editPdf, setEditPdf] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,7 +65,7 @@ export function CategoryManager() {
     const nextOrder = rows.reduce((m, r) => Math.max(m, r.sort_order), 0) + 1;
     const { error } = await supabase
       .from("categories")
-      .insert({ slug, name_en: en, name_gu: nameGu.trim(), sort_order: nextOrder });
+      .insert({ slug, name_en: en, name_gu: nameGu.trim(), sort_order: nextOrder, is_pdf: isPdf });
     setBusy(false);
     if (error) {
       window.alert(friendlyError(error));
@@ -71,6 +73,7 @@ export function CategoryManager() {
     }
     setNameEn("");
     setNameGu("");
+    setIsPdf(false);
     refresh();
   }
 
@@ -79,7 +82,7 @@ export function CategoryManager() {
     if (!en) return;
     const { error } = await createClient()
       .from("categories")
-      .update({ name_en: en, name_gu: editGu.trim() })
+      .update({ name_en: en, name_gu: editGu.trim(), is_pdf: editPdf })
       .eq("id", id);
     if (error) {
       window.alert(friendlyError(error));
@@ -129,6 +132,7 @@ export function CategoryManager() {
             <input value={nameGu} onChange={(e) => setNameGu(e.target.value)} placeholder="દા.ત. હલદી કાર્ડ" className={inputCls} />
           </label>
         </div>
+        <PdfCheckbox checked={isPdf} onChange={setIsPdf} />
         <button type="submit" disabled={busy} className="h-11 rounded-lg bg-brand font-bold text-white disabled:opacity-60">
           {busy ? "Adding…" : "+ Add category"}
         </button>
@@ -144,6 +148,7 @@ export function CategoryManager() {
               <div className="flex flex-col gap-2">
                 <input value={editEn} onChange={(e) => setEditEn(e.target.value)} aria-label="Name in English" className={inputCls} />
                 <input value={editGu} onChange={(e) => setEditGu(e.target.value)} aria-label="Name in Gujarati" className={inputCls} />
+                <PdfCheckbox checked={editPdf} onChange={setEditPdf} />
                 <div className="flex gap-2">
                   <button onClick={() => saveEdit(r.id)} className="h-10 flex-1 rounded-lg bg-brand font-bold text-white">
                     Save
@@ -174,7 +179,10 @@ export function CategoryManager() {
                   </button>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-semibold">{r.name_en}</span>
+                  <span className="font-semibold">
+                    {r.name_en}
+                    {r.is_pdf && <span className="ml-2 rounded bg-[#fdecea] px-1.5 text-xs font-bold text-offer">PDF</span>}
+                  </span>
                   <span className="text-sm text-muted">{r.name_gu || "—"}</span>
                 </div>
                 <span className="text-xs text-muted">{r.designs[0]?.count ?? 0} designs</span>
@@ -183,6 +191,7 @@ export function CategoryManager() {
                     setEditId(r.id);
                     setEditEn(r.name_en);
                     setEditGu(r.name_gu);
+                    setEditPdf(r.is_pdf);
                   }}
                   className="min-h-10 rounded-lg border border-brand px-3 text-sm font-semibold text-brand"
                 >
@@ -204,5 +213,16 @@ export function CategoryManager() {
       </ul>
       <p className="text-xs text-muted">Use ▲ ▼ to change the order categories appear on the home page.</p>
     </div>
+  );
+}
+
+function PdfCheckbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 items-start gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 flex-none accent-brand" />
+      <span>
+        <b>PDF category</b> (digital invitations) – designs are uploaded as PDF, every page gets your logo watermark, price is per PDF
+      </span>
+    </label>
   );
 }
